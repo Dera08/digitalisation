@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('appointment', function (Blueprint $table) {
+        Schema::create('appointments', function (Blueprint $table) {
              $table->id();
         $table->foreignId('patient_id')->constrained('patients');
         $table->foreignId('doctor_id')->nullable()->constrained('users'); // Le Docteur est un User 
