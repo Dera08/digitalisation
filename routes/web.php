@@ -1,20 +1,27 @@
 <?php
 
+ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\PatientController; 
-use App\Http\Controllers\AdmissionController; // NOUVEAU IMPORT
+use App\Http\Controllers\PatientController; // 💡 AJOUT 1 : Importez le PatientController
+use App\Http\Controllers\AdmissionController; // Importez le AdmissionController (pour l'étape suivante)
+Route::get('/', function () {
+    return view('welcome');
+});
 
-// ... (routes de connexion et d'inscription)
+Route::get('/dashboard', function () {
+    return view('dashboard');
+})->middleware(['auth', 'verified'])->name('dashboard');
 
-// Routes accessibles uniquement aux utilisateurs connectés et avec les rôles autorisés
-Route::middleware(['auth', 'role:administratif|docteur|infirmier|laborantin'])->group(function () {
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    // 💡 AJOUT 2 : Routes pour la Gestion Administrative du Patient (GAP)
+    Route::resource('patients', PatientController::class); 
     
-    // GAP : CRUD des patients (Dossier Administratif)
-    Route::resource('patients', PatientController::class);
-
-    // GAP : CRUD des admissions (Séjours et Mouvements)
-    // Nous allons utiliser un lien imbriqué pour que l'admission soit toujours liée à un patient
-    // Exemple d'URL : /patients/{patient}/admissions/create
-    Route::resource('patients.admissions', AdmissionController::class); 
+    // Routes d'Admissions (imbriquées) - pour l'étape suivante
+    Route::resource('patients.admissions', AdmissionController::class);
 
 });
+
+require __DIR__.'/auth.php';

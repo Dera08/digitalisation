@@ -10,8 +10,9 @@ use App\Models\Service; // Pour l'affichage des services
 class AdmissionController extends Controller
 {
     /**
-     * Affiche le formulaire pour créer une nouvelle admission pour un patient.
-     * Le paramètre Patient $patient est automatiquement injecté grâce à la route imbriquée.
+     * Stocke l'admission d'un nouveau patient.
+     * @param Request $request
+     * @param Patient $patient - Le patient est automatiquement récupéré par la route
      */
     public function create(Patient $patient)
     {
@@ -28,8 +29,40 @@ class AdmissionController extends Controller
      */
     public function store(Request $request, Patient $patient)
     {
-        // Nous coderons ceci à l'étape suivante.
+        // 1. Validation des données
+        $request->validate([
+            // Vérifie que l'ID de la chambre existe dans la table 'rooms'
+            'room_id' => 'required|exists:rooms,id', 
+            // Vérifie que la date est valide et qu'elle n'est pas dans le futur lointain
+            'admission_date' => 'required|date|before_or_equal:now', 
+        ]);
+
+        // 2. Vérification: Le patient a-t-il déjà une admission active (sans discharge_date) ?
+        // Pour éviter les incohérences, un patient ne devrait pas avoir deux admissions actives.
+        $activeAdmission = Admission::where('patient_id', $patient->id)
+                                    ->whereNull('discharge_date')
+                                    ->first();
+        
+        if ($activeAdmission) {
+            return back()->withInput()->withErrors(['patient_id' => 'Ce patient est déjà enregistré comme ADMIS (Admission ID: ' . $activeAdmission->id . '). Vous devez le faire SORTIR avant une nouvelle admission.']);
+        }
+
+        // 3. Création de la nouvelle Admission
+        Admission::create([
+            'patient_id' => $patient->id,
+            'room_id' => $request->room_id,
+            'admission_date' => $request->admission_date,
+            // 'discharge_date' reste NULL car le patient vient d'être admis.
+        ]);
+
+        // [ACTION FUTURE] : Il faudrait ici mettre à jour le statut du lit/chambre (Room) à "Occupé". 
+        // Nous le ferons lorsque nous coderons la gestion des lits/chambres (Section 4.1 du CDC)[cite: 47, 51].
+
+        // 4. Redirection vers la liste des patients (ou le nouveau dossier d'admission)
+        return redirect()->route('patients.show', $patient)
+                         ->with('success', 'Admission du patient ' . $patient->name . ' (IPU: ' . $patient->ipu . ') confirmée avec succès.');
     }
 
-    // ... les autres méthodes
+    // ... les autres méthodes (show, edit, etc.)
 }
+ 
